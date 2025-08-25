@@ -1,7 +1,39 @@
 import pygame as pg
+from math import sqrt, sin, cos
 
 
 pg.init()
+
+
+def sqrt_for_eval(str: str):
+    if '√' not in str:
+        return str
+    
+    while '√' in str:
+        pos = str.find('√')
+        
+        if str[pos + 1] == '(':
+            i = 1
+            n = pos + 1
+            end_pos = 0
+            for ch in str[pos + 2:]:
+                if ch == '(':
+                    i += 1
+                elif ch == ')':
+                    i -= 1
+                
+                if not i:
+                    end_pos = n
+                    break
+                    
+                n += 1
+
+            str = str.replace('√', ' ')
+            str = str[:end_pos + 2] + ' ** 0.5' + str[end_pos + 2:]
+        else:
+            str = str[:pos] + str[pos + 1] + ' ** 0.5' + str[pos + 2:]
+
+    return str
 
 
 def frange(start: float | int, end: float | int, step: float | int, exp: int) -> map:
@@ -9,8 +41,19 @@ def frange(start: float | int, end: float | int, step: float | int, exp: int) ->
     return map(lambda x: round(x * (1 / exp), len(str(exp))), range(start, end, step))
 
 
-def make_table(func, values: map, round_error: int = 7):
-    return map(lambda x: (x, round(func(x), round_error)), values)
+def make_table_safe(func, values: map, round_error: int = 7):
+    table = []
+    prev_y = 0
+    for x in values:
+        y = 0
+        try:
+            y = round(func(x), round_error)
+        except Exception as e:
+            y = prev_y
+            print(f'({x}, {y}) -> {e}, func = {func}')
+        prev_y = y
+        table.append((x, y))
+    return table
 
 
 class Input_win:
@@ -48,7 +91,7 @@ class Canvas:
         return coords
 
     def draw_func(self, func):
-        table = make_table(func, frange(-self.width_n // 2, self.width_n // 2 + 1, 0.1, 10))
+        table = make_table_safe(func, frange(-self.width_n // 2, self.width_n // 2 + 1, 0.1, 10))
         re_table = []
         for pos in table:
             re_table.append(self.re_coord(pos))
@@ -78,7 +121,7 @@ class Main_window:
                 if e.type == pg.QUIT:
                     return
                 elif e.type == pg.MOUSEBUTTONDOWN:
-                    self.canvas.draw_func(lambda x: x)
+                    self.canvas.draw_func(lambda x: eval(sqrt_for_eval('√x')))
             
             self.update()
             screen.blit(self.s, (0, 0))
