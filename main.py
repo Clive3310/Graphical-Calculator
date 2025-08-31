@@ -41,18 +41,17 @@ def frange(start: float | int, end: float | int, step: float | int, exp: int) ->
     return map(lambda x: round(x * (1 / exp), len(str(exp))), range(start, end, step))
 
 
-def make_table_safe(func, values: map, round_error: int = 7):
+def make_table_safe(func, values: map | list, round_error: int = 7):
     table = []
-    prev_y = 0
     for x in values:
         y = 0
         try:
             y = round(func(x), round_error)
+            table.append((x, y))
+        except ZeroDivisionError:  # Stupidest 'solution' ever
+            table.append((x, 100))
         except Exception as e:
-            y = prev_y
-            print(f'({x}, {y}) -> {e}, func = {func}')
-        prev_y = y
-        table.append((x, y))
+            table.append(None)        
     return table
 
 
@@ -93,9 +92,19 @@ class Canvas:
     def draw_func(self, func):
         table = make_table_safe(func, frange(-self.width_n // 2, self.width_n // 2 + 1, 0.1, 10))
         re_table = []
+        temp = []
         for pos in table:
-            re_table.append(self.re_coord(pos))
-        pg.draw.aalines(self.s, (0, 0, 0), False, re_table)
+            if pos is None:
+                if temp:
+                    re_table.append(temp)
+                    temp = []
+                continue
+            temp.append(self.re_coord(pos))
+        if temp:
+            re_table.append(temp)
+
+        for t in re_table:
+            pg.draw.aalines(self.s, (0, 0, 0), False, t)
     
     def draw_point(self, pos):
         pg.draw.rect(self.s, (0, 0, 0), (pos[0], pos[1], 1, 1))
