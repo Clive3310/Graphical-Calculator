@@ -178,6 +178,7 @@ class Canvas:
         if self.last_func is not None:
             self.draw_func(self.last_func)
 
+
 class Main_window:
 
     def __init__(self, width, height, input_win: Input_win, canvas: Canvas) -> None:
