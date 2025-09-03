@@ -53,37 +53,6 @@ def make_table_safe(func, values: map | list, round_error: int = 7):
     return table
 
 
-class Button:
-
-    def __init__(self, width, height, color, text, func=lambda x: print(x)) -> None:
-        self.width = width
-        self.height = height
-        self.color = color
-        self.text = text
-        self.func = func
-        self.box = None
-        self.font = pg.font.SysFont('Calibri', 20)
-
-        self.s = pg.surface.Surface((self.width, self.height))
-        self.s.fill(self.color)
-        self.ren_text = self.font.render(self.text, True, (0, 0, 0))
-        self.s.blit(self.ren_text, (self.width // 2 - self.ren_text.get_width() // 2, self.height // 2 - self.ren_text.get_height() // 2 + 1))
-    
-    def draw(self, surf: pg.Surface, dest, pos):
-        if self.box is None:
-            self.box = pg.rect.Rect(dest[0] + pos[0], dest[1] + pos[1], self.width, self.height)
-        surf.blit(self.s, dest)
-    
-    def check_pressed(self, mouse_pos):
-        if self.box is None:
-            print('Error: Button hasnt been drawn')
-            return
-        return self.box.collidepoint((mouse_pos[0], mouse_pos[1]))
-
-    def activate(self):
-        self.func()
-
-
 class Text_panel:
     
     def __init__(self, text, limit_l=19) -> None:
@@ -132,20 +101,13 @@ class Input_win:
         self.s = pg.surface.Surface((width, height))
         self.s.fill((100, 100, 100))
 
-        self.butt = Button(40, 20, (120, 120, 255), 'plot', self.plot)
-        self.butt.draw(self.s, (180, 70), (0, 0))
-
         self.ip = Text_panel('', 26)
         self.ip.draw(self.s, self.width, 35)
-    
-    def handle_press(self, mouse_pos):
-        if self.butt.check_pressed(mouse_pos):
-            self.butt.activate()
         
     def update(self):
         self.s.fill((100, 100, 100))
-        self.butt.draw(self.s, (180, 70), (0, 0))
         self.ip.draw(self.s, self.width, 35)
+        self.plot()
     
     def plot(self):
         self.c.clear()
@@ -160,8 +122,9 @@ class Canvas:
         self.s = pg.surface.Surface((width, height))
         self.s.fill((200, 200, 200))
         self.center = width // 2 - 1, height // 2
-        self.width_n = self.width // self.resolution
-        self.height_n = self.height // self.resolution
+        self.width_n = self.width // self.resolution + 1
+        self.height_n = self.height // self.resolution + 1
+        self.last_func = None
 
         self.clear()
 
@@ -170,6 +133,7 @@ class Canvas:
         return coords
 
     def draw_func(self, func):
+        self.last_func = func
         table = make_table_safe(func, frange(-self.width_n // 2, self.width_n // 2 + 1, 0.1, 10))
         re_table = []
         temp = []
@@ -189,6 +153,15 @@ class Canvas:
     def draw_point(self, pos):
         pg.draw.rect(self.s, (0, 0, 0), (pos[0], pos[1], 1, 1))
     
+    def change_resolution(self, new_res):
+        if not (self.width >= new_res >= 5):
+            return
+        
+        self.resolution = new_res
+        self.width_n = self.width // self.resolution + 1
+        self.height_n = self.height // self.resolution + 1
+        self.clear()
+    
     def clear(self):
         self.s.fill((200, 200, 200))
         pg.draw.line(self.s, (0, 0, 0), (self.center[0], 0), (self.center[0], self.height))
@@ -202,6 +175,8 @@ class Canvas:
             pg.draw.line(self.s, (0, 0, 0), (self.center[0] - 2, self.center[1] + y * self.resolution), (self.center[0] + 2, self.center[1] + y * self.resolution))
             pg.draw.line(self.s, (0, 0, 0), (self.center[0] - 2, self.center[1] - y * self.resolution), (self.center[0] + 2, self.center[1] - y * self.resolution))
 
+        if self.last_func is not None:
+            self.draw_func(self.last_func)
 
 class Main_window:
 
@@ -227,8 +202,8 @@ class Main_window:
                         self.in_w.ip.b_space()
                     else:
                         self.in_w.ip.add(e.unicode)
-                elif e.type == pg.MOUSEBUTTONDOWN:
-                    self.in_w.handle_press(e.pos)
+                elif e.type == pg.MOUSEWHEEL:
+                    self.canvas.change_resolution(self.canvas.resolution + e.y)
             
             self.update()
             screen.blit(self.s, (0, 0))
@@ -241,7 +216,7 @@ class Main_window:
 
 
 def main():
-    canvas = Canvas(400, 400, 5, (0, 100))
+    canvas = Canvas(400, 400, 20, (0, 100))
     input_win = Input_win(400, 100, canvas)
     main_window = Main_window(400, 500, input_win, canvas)
     main_window.mainloop()
