@@ -1,5 +1,4 @@
 import pygame as pg
-from math import sqrt, sin, cos
 
 
 pg.init()
@@ -31,8 +30,13 @@ def sqrt_for_eval(str: str):
             str = str.replace('√', ' ')
             str = str[:end_pos + 2] + ' ** 0.5' + str[end_pos + 2:]
         else:
-            str = str[:pos] + str[pos + 1] + ' ** 0.5' + str[pos + 2:]
-
+            end = pos + 1
+            while end < len(str) and (str[end].isdecimal() or str[end] == '.' or str[end] == 'x'):  # Why without 'end < len(str)' it doesnt work???
+                end += 1
+            
+            str = str[:pos] + ' ' +  str[pos + 1:]
+            str = str[:pos] + '(' + str[pos:end] + ') ** 0.5' + str[end:]
+    
     return str
 
 
@@ -91,27 +95,6 @@ class Text_panel:
 
         if not self.text:
             pg.draw.rect(surf, (50, 50, 50), (end - self.stock_width - 5, height, self.stock_width, self.text_height))
-
-
-class Input_win:
-
-    def __init__(self, width, height, c) -> None:
-        self.width, self.height = width, height
-        self.c = c
-        self.s = pg.surface.Surface((width, height))
-        self.s.fill((100, 100, 100))
-
-        self.ip = Text_panel('', 26)
-        self.ip.draw(self.s, self.width, 35)
-        
-    def update(self):
-        self.s.fill((100, 100, 100))
-        self.ip.draw(self.s, self.width, 35)
-        self.plot()
-    
-    def plot(self):
-        self.c.clear()
-        self.c.draw_func(lambda x: eval(sqrt_for_eval(self.ip.text.replace('^', '**'))))
 
 
 class Canvas:
@@ -177,6 +160,27 @@ class Canvas:
 
         if self.last_func is not None:
             self.draw_func(self.last_func)
+
+
+class Input_win:
+
+    def __init__(self, width, height, c: Canvas) -> None:
+        self.width, self.height = width, height
+        self.c = c
+        self.s = pg.surface.Surface((width, height))
+        self.s.fill((100, 100, 100))
+
+        self.ip = Text_panel('', 26)
+        self.ip.draw(self.s, self.width, 35)
+        
+    def update(self):
+        self.s.fill((100, 100, 100))
+        self.ip.draw(self.s, self.width, 35)
+        self.plot()
+    
+    def plot(self):
+        self.c.clear()
+        self.c.draw_func(lambda x: eval(sqrt_for_eval(self.ip.text.replace('^', '**'))))
 
 
 class Main_window:
